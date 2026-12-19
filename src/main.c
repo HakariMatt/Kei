@@ -168,6 +168,7 @@ token_t lexer_next_token(lexer_t* l) {
         default:  return TOKEN(T_ERROR);
     }
 
+    #undef CMP
     #undef TOKEN
 }
 
