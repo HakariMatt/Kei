@@ -1,9 +1,3 @@
-
-- minimal
-- manual
-- no hidden allocations
-
-grammar
 ```
 unti = { top_decl } ;
 top_decl = function_decl

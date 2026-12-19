@@ -15,6 +15,8 @@ typedef struct {
     size_t start;
     size_t end;
 } span_t;
+#define span_text(span_ptr) ( (span_ptr)->source.text + (span_ptr)->start )
+#define span_len(span_ptr) ( (span_ptr)->end - (span_ptr)->start )
 
 typedef struct {
     source_t source;
@@ -37,6 +39,21 @@ typedef enum {
     T_LBRACE,
     T_RBRACE,
 } token_type_t;
+
+char* tokentypes[] = {
+    [T_EOF] = "T_EOF",
+    [T_ERROR] = "T_ERROR",
+    [T_FN] = "T_FN",
+    [T_IDENT] = "T_IDENT",
+    [T_LPAREN] = "T_LPAREN",
+    [T_RPAREN] = "T_RPAREN",
+    [T_ARROW] = "T_ARROW",
+    [T_I32] = "T_I32",
+    [T_RETURN] = "T_RETURN",
+    [T_INT] = "T_INT",
+    [T_LBRACE] = "T_LBRACE",
+    [T_RBRACE] = "T_RBRACE",
+};
 
 typedef struct {
     token_type_t type;
@@ -90,6 +107,7 @@ token_t lexer_next_token(lexer_t* l) {
     size_t col = l->col;
 
     #define TOKEN(k) ((token_t) {.type = (k), .span = (span_t){.source = l->source, .start = start, .end = l->pos}, .line = line, .col = col })
+    #define CMP(s) (strncmp(l->source.text+start, (s), l->pos - start) == 0)
 
     UChar32 c;
     if (lexer_read_codepoint(l, &c) <= 0) {
@@ -100,7 +118,11 @@ token_t lexer_next_token(lexer_t* l) {
         while (lexer_peek_codepoint(l, &c) > 0 &&
                (u_hasBinaryProperty(c, UCHAR_XID_CONTINUE) || c == '_'))
             lexer_read_codepoint(l, &c);
-        return TOKEN(T_IDENT);
+
+        if      (CMP("fn"))     return TOKEN(T_FN);
+        else if (CMP("return")) return TOKEN(T_RETURN);
+        else if (CMP("i32"))    return TOKEN(T_I32);
+        else                    return TOKEN(T_IDENT);
     }
 
     if (u_isdigit(c)) {
@@ -183,7 +205,7 @@ int main(int argc, char** argv) {
 
     token_t tok = lexer_next_token(&lexer);
     while (tok.type != T_EOF) {
-        printf("%d\n", tok.type);
+        printf("%10s | `%.*s`\n", tokentypes[tok.type], (int)span_len(&tok.span), span_text(&tok.span));
         tok = lexer_next_token(&lexer);
     }
 
